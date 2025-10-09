@@ -1,56 +1,50 @@
+// src/bookmarks/bookmarks.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service'; // 1. Import PrismaService
 import { CreateBookmarkDto } from './dto/create-bookmark.dto';
 import { UpdateBookmarkDto } from './dto/update-bookmark.dto';
 
-// สร้าง Interface เพื่อกำหนดหน้าตาของข้อมูล Bookmark
-export interface Bookmark {
-  id: number;
-  title: string;
-  url: string;
-  description?: string;
-}
-
 @Injectable()
 export class BookmarksService {
-  // สร้าง Arrary เพื่อเก็บข้อมูล Bookmark ชั่วคราว
-  private bookmarks: Bookmark[] = [];
-  private idCounter = 1;
+  // 2. Inject PrismaService เข้ามาผ่าน constructor
+  constructor(private prisma: PrismaService) {}
 
-  create(createBookmarkDto: CreateBookmarkDto): Bookmark {
-    const newBookmark: Bookmark = {
-      id: this.idCounter++,
-      ...createBookmarkDto
-    };
-    this.bookmarks.push(newBookmark);
-    return newBookmark;
+  // 3. เขียน Logic ใหม่ทั้งหมดโดยใช้ Prisma
+  // หมายเหตุ: userId ตอนนี้เราจะ hardcode ไปก่อน ในบทถัดไปจะแก้
+  async create(createBookmarkDto: CreateBookmarkDto) {
+    return this.prisma.bookmark.create({
+      data: {
+        ...createBookmarkDto,
+        userId: 1, // TODO: แก้เป็น user จริงในบท Authentication
+      },
+    });
   }
 
-  findAll(): Bookmark[] {
-    return this.bookmarks;
+  async findAll() {
+    return this.prisma.bookmark.findMany({ where: { userId: 1 } });
   }
 
-  findOne(id: number): Bookmark {
-    const bookmark = this.bookmarks.find((b) => b.id === id);
+  async findOne(id: number) {
+    const bookmark = await this.prisma.bookmark.findFirst({
+      where: { id: id, userId: 1 },
+    });
     if (!bookmark) {
-      // ถ้าหาไม่เจอ ให้โยน Error มาตรฐานของ NestJS
       throw new NotFoundException(`Bookmark with ID ${id} not found`);
     }
     return bookmark;
   }
 
-  update(id: number, updateBookmarkDto: UpdateBookmarkDto): Bookmark {
-    const bookmark = this.findOne(id); // ใช้ findOne เพื่อเช็คว่ามีข้อมูลจริงไหม
-    const bookmarkIndex = this.bookmarks.findIndex((b) => b.id === id);
-
-    const updatedBookmark = { ...bookmark, ...updateBookmarkDto };
-    this.bookmarks[bookmarkIndex] = updatedBookmark;
-
-    return updatedBookmark
+  async update(id: number, updateBookmarkDto: UpdateBookmarkDto) {
+    // เช็คให้แน่ใจว่า bookmark นี้มีอยู่และเป็นของ user คนนี้
+    await this.findOne(id);
+    return this.prisma.bookmark.update({
+      where: { id: id },
+      data: updateBookmarkDto,
+    });
   }
 
-  remove(id: number): void {
-    this.findOne(id);
-    this.bookmarks = this.bookmarks.filter((b) => b.id !== id);
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.prisma.bookmark.delete({ where: { id: id } });
   }
-
 }
