@@ -8,6 +8,13 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
+  // เปิดใช้งาน CORS
+  app.enableCors({
+    origin: 'http://localhost:5173', // <-- ระบุ URL ของ Front-end ที่อนุญาต
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    credentials: true,
+  });
+
   app.useLogger(app.get(Logger));
 
   app.useGlobalFilters(new AllExceptionsFilter());
