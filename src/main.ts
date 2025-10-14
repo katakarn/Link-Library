@@ -2,9 +2,12 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
+import { Logger } from 'nestjs-pino';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+
+  app.useLogger(app.get(Logger));
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -14,10 +17,12 @@ async function bootstrap() {
     })
   )
 
-  const configService  = app.get(ConfigService); // 1. ดึง ConfigService ออกมาจาก App
-  const port = configService.get<number>('PORT'); // 2. อ่านค่า 'PORT' จาก .env
-  
-  await app.listen(process.env.PORT ?? 3000); // 3. ใช้ค่า port ที่อ่านมา
-  console.log(`Application is running on: ${await app.getUrl}`);// (Optional) เพิ่ม log สวยๆ
+  const configService = app.get(ConfigService); // 1. ดึง ConfigService ออกมาจาก App
+  const port = configService.get<number>('PORT') ?? 3000; // 2. อ่านค่า 'PORT' จาก .env, ถ้าไม่มีให้ใช้ 3000
+
+  await app.listen(port); // 3. ใช้ค่า port ที่อ่านมา
+
+  const logger = app.get(Logger);
+  logger.log(`Application is running on: ${await app.getUrl}`);
 }
 bootstrap();
