@@ -11,40 +11,40 @@ export class BookmarksService {
 
   // 3. เขียน Logic ใหม่ทั้งหมดโดยใช้ Prisma
   // หมายเหตุ: userId ตอนนี้เราจะ hardcode ไปก่อน ในบทถัดไปจะแก้
-  async create(createBookmarkDto: CreateBookmarkDto) {
+  async create(userId: number, createBookmarkDto: CreateBookmarkDto) {
     return this.prisma.bookmark.create({
       data: {
         ...createBookmarkDto,
-        userId: 1, // TODO: แก้เป็น user จริงในบท Authentication
+        userId: userId, // TODO: แก้เป็น user จริงในบท Authentication
       },
     });
   }
 
-  async findAll() {
-    return this.prisma.bookmark.findMany({ where: { userId: 1 } });
+  async findAll(userId: number) {
+    return this.prisma.bookmark.findMany({ where: { userId} });
   }
 
-  async findOne(id: number) {
+  async findOne(userId: number, bookmarkId: number) {
     const bookmark = await this.prisma.bookmark.findFirst({
-      where: { id: id, userId: 1 },
+      where: { id: bookmarkId, userId: userId},
     });
     if (!bookmark) {
-      throw new NotFoundException(`Bookmark with ID ${id} not found`);
+      throw new NotFoundException(`Bookmark with ID ${bookmarkId} not found`);
     }
     return bookmark;
   }
 
-  async update(id: number, updateBookmarkDto: UpdateBookmarkDto) {
+  async update(userId: number, bookmarkId: number,updateBookmarkDto: UpdateBookmarkDto) {
     // เช็คให้แน่ใจว่า bookmark นี้มีอยู่และเป็นของ user คนนี้
-    await this.findOne(id);
+    await this.findOne(userId, bookmarkId);
     return this.prisma.bookmark.update({
-      where: { id: id },
+      where: { id: bookmarkId },
       data: updateBookmarkDto,
     });
   }
 
-  async remove(id: number) {
-    await this.findOne(id);
-    await this.prisma.bookmark.delete({ where: { id: id } });
+  async remove(userId: number, bookmarkId: number) {
+    await this.findOne(userId, bookmarkId);
+    await this.prisma.bookmark.delete({ where: { id: bookmarkId } });
   }
 }
